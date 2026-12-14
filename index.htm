@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket Scoreboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Arial Black', sans-serif; background: transparent; color: white; display: flex; justify-content: center; align-items: flex-end; height: 100vh; margin: 0; }
+        .scoreboard { background: rgba(0, 0, 0, 0.85); padding: 15px 30px; border-radius: 8px; display: flex; gap: 20px; font-size: 32px; border-bottom: 4px solid #ffcc00; text-transform: uppercase; }
+        .team { color: #ffcc00; }
+    </style>
+</head>
+<body>
+    <div class="scoreboard">
+        <div>LIVE <span id="runs">0</span>/<span id="wickets">0</span></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://supabase.com/dashboard/project/zlbniyplsbqoqnjytnfl/editor/17653?schema=public';
+        const SUPABASE_KEY = 'sb_publishable_2EFLeybVUEViytmUQZMz9Q_KRWsUL63';
+
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function fetchScore() {
+            const { data } = await supabase.from('matches').select('*').single();
+            if (data) {
+                document.getElementById('runs').innerText = data. runs || 0;
+                document.getElementById('wickets').innerText = data.wickets || 0;
+            }
+        }
+
+        fetchScore();
+
+        supabase.channel('schema-db-changes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, payload => {
+                document.getElementById('runs').innerText = payload.new.runs || 0;
+                document.getElementById('wickets').innerText = payload.new.wickets || 0;
+            })
+            .subscribe();
+    </script>
+</body>
+</html>
